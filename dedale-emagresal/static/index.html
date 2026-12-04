@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dédale Émagrésal — Labyrinthe laser</title>
+<meta name="description" content="Franchis les portes, survis aux effets, trouve la sortie. Nuit de l'Info.">
+<link rel="stylesheet" href="static/css/style.css">
+<script src="static/js/vendor/socket.io.min.js"></script>
+</head>
+<body>
+<main id="app">
+
+  <!-- ============ MENU ============ -->
+  <section id="menu" class="screen">
+    <h1 class="title">DÉDALE<span>ÉMAGRÉSAL</span></h1>
+    <p class="subtitle">Franchis les portes. Survis aux effets. Trouve la sortie.</p>
+
+    <div class="panel">
+      <input id="pseudo" maxlength="20" placeholder="Ton pseudo" autocomplete="off">
+
+      <div class="modes">
+        <button class="btn" data-mode="solo">🕹 Solo</button>
+        <button class="btn" data-mode="local">👥 2 joueurs local</button>
+        <button class="btn" data-mode="online">🌐 Multijoueur en ligne</button>
+      </div>
+
+      <div class="opts">
+        <label>⏱ Durée
+          <select id="opt-time">
+            <option value="90">1:30</option>
+            <option value="120" selected>2:00</option>
+            <option value="180">3:00</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="opt-bots" checked> 🤖 Bots tireurs</label>
+        <label><input type="checkbox" id="opt-sound" checked> 🔊 Son</label>
+      </div>
+
+      <!-- ===== 2 joueurs en local (même clavier, même écran) ===== -->
+      <div id="local-box" class="hidden">
+        <div class="online-row">
+          <input id="p1-name" maxlength="20" placeholder="Pseudo joueur 1" autocomplete="off">
+          <input id="p2-name" maxlength="20" placeholder="Pseudo joueur 2" autocomplete="off">
+        </div>
+        <div class="controls-grid">
+          <div class="ctrl" style="border-color:#39ff8866">
+            <b style="color:#39ff88">Joueur 1</b>
+            <span>Z Q S D — se déplacer</span>
+            <span>Espace — tirer</span>
+            <span>E — interagir (portes)</span>
+          </div>
+          <div class="ctrl" style="border-color:#4dc9ff66">
+            <b style="color:#4dc9ff">Joueur 2</b>
+            <span>Flèches — se déplacer</span>
+            <span>Entrée — tirer</span>
+            <span>0 (pavé num.) — interagir</span>
+          </div>
+        </div>
+        <button class="btn" id="btn-start-local">▶ Commencer la partie</button>
+      </div>
+
+      <!-- ===== Multijoueur en ligne (Socket.IO) ===== -->
+      <div id="online-box" class="hidden">
+        <div class="online-row">
+          <input id="online-pseudo" maxlength="20" placeholder="Ton pseudo" autocomplete="off">
+        </div>
+        <div class="online-row" id="online-actions">
+          <button class="btn small" id="btn-create">Créer une salle</button>
+          <input id="room-code" maxlength="4" placeholder="CODE" autocomplete="off">
+          <button class="btn small" id="btn-join">Rejoindre une salle</button>
+        </div>
+        <p id="online-status" class="status"></p>
+        <div id="lobby" class="hidden">
+          <p class="lobby-head">Salle <b id="lobby-code">----</b> • <span id="lobby-count">0/4</span> joueurs</p>
+          <ol id="lobby-list" class="lb-list"></ol>
+          <div class="modes">
+            <button class="btn hidden" id="btn-start-online">▶ Lancer la partie</button>
+            <button class="btn small danger" id="btn-leave-room">✖ Quitter la salle</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="leaderboard">
+        <div class="lb-tabs">
+          <button class="tab active" data-lb="score">🏆 Score</button>
+          <button class="tab" data-lb="doors">🚪 Portes</button>
+          <button class="tab" data-lb="clicks">🖱 Clics</button>
+          <button class="tab" data-lb="time">⏱ Temps restant</button>
+        </div>
+        <ol id="lb-list" class="lb-list"></ol>
+      </div>
+    </div>
+
+    <p class="hint">Flèches / ZQSD pour bouger • Clic ou Espace pour tirer • E pour ouvrir/fermer une porte • Échap pour quitter</p>
+  </section>
+
+  <!-- ============ JEU ============ -->
+  <section id="game-screen" class="screen hidden">
+    <div id="hud">
+      <div class="hud-left"><b id="hud-name">—</b> — <span id="hud-score">0</span> pts</div>
+      <div class="hud-center"><span id="hud-time">2:00</span></div>
+      <div class="hud-right"><span id="hud-doors">0</span> 🚪 • <span id="hud-clicks">0</span> 🖱</div>
+    </div>
+    <div id="fx-bar"></div>
+    <div class="canvas-wrap">
+      <canvas id="game" width="760" height="520"></canvas>
+      <div id="toast"></div>
+    </div>
+    <div id="hud2" class="hidden">👤 <b id="hud2-name">—</b> — <span id="hud2-score">0</span> pts</div>
+    <button id="btn-quit" class="btn small danger">✖ Abandonner</button>
+  </section>
+
+  <!-- ============ FIN ============ -->
+  <section id="over-screen" class="screen hidden">
+    <h2 id="over-title">Partie terminée</h2>
+    <div id="over-stats" class="panel"></div>
+    <div class="modes">
+      <button class="btn" id="btn-replay">🔄 Rejouer</button>
+      <button class="btn" id="btn-menu">🏠 Menu</button>
+    </div>
+  </section>
+
+</main>
+<script src="static/js/audio.js"></script>
+<script src="static/js/effects.js"></script>
+<script src="static/js/maze.js"></script>
+<script src="static/js/entities.js"></script>
+<script src="static/js/game.js"></script>
+<script src="static/js/net.js"></script>
+<script src="static/js/main.js"></script>
+</body>
+</html>

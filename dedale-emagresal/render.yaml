@@ -1,0 +1,10 @@
+# Déploiement Render (https://render.com) : un seul processus permanent,
+# indispensable au multijoueur en ligne (salles et parties gardées en mémoire).
+services:
+  - type: web
+    name: dedale-emagresal
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn -w 1 --threads 100 -b 0.0.0.0:$PORT server.app:app
+    healthCheckPath: /api/health
